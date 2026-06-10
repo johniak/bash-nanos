@@ -33,9 +33,8 @@
 #  include <sys/file.h>
 #endif /* HAVE_SYS_FILE_H */
 
-#if defined (HAVE_PSELECT)
-#  include <signal.h>
-#endif
+#include <signal.h>   /* NanOS: include unconditionally — HAVE_SELECT is only defined later
+                          (by posixselect.h), after which the sigprocmask block needs it. */
 
 #if defined (HAVE_UNISTD_H)
 #  include <unistd.h>

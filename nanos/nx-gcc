@@ -1,0 +1,46 @@
+#!/bin/sh
+# nx-gcc — a compiler driver wrapper that makes a hosted autoconf project (bash) build for
+# NanOS: compile against picolibc + our libc-glue headers, and LINK like a NanOS .nxe
+# program (own crt0/nxhdr + nx.ld linker script + libc.ndl import library). configure's
+# compile-and-link conftests therefore succeed, and the produced ELF can be turned into a
+# .nxe by mknx afterwards.
+#
+# Env (set by build-bash.sh): NANOS=/src (the NanOS repo mount), PICO=picolibc prefix.
+set -e
+: "${NANOS:=/src}"
+: "${PICO:=/opt/picolibc/i686-elf}"
+GCC=i686-elf-gcc
+
+# picolibc on bare i686-elf never defines _POSIX_VERSION (its guards are rtems/svr4/cygwin
+# only), so bash would pick `union wait` (undefined here) for job status. We are POSIX-ish
+# and picolibc gates nothing on _POSIX_VERSION itself, so defining it is safe and makes bash
+# take the `int WAIT` path.
+CFLAGS_NX="-ffreestanding -isystem $PICO/include -D_GNU_SOURCE -D_DEFAULT_SOURCE \
+-D_XOPEN_SOURCE=700 -D_POSIX_VERSION=200809L -DUSEC_PER_SEC=1000000 \
+-fno-pic -fno-stack-protector -fcommon \
+-include $NANOS/user/libc-glue/compat-decls.h -include unistd.h \
+-I$NANOS/user/libc-glue/include -iquote $NANOS/kernel"
+
+# nx-dllimport.h redirects the stdio/errno/environ DATA symbols to dllimport IAT slots — it
+# is needed for bash's REAL translation units (which take the address of stdin/errno/...),
+# but it pulls picolibc's real <stdio.h> prototypes into autoconf's conftest.c probes, where
+# `AC_CHECK_FUNC` declares `char foo();` and gcc14 then rejects the conflicting prototype —
+# making every libc-function probe wrongly come out "no". conftests only need to LINK (the
+# data symbols already live in libc.ndl.a), so force-include the dllimport shim for everything
+# EXCEPT conftest.
+case " $* " in
+*conftest*) ;;
+*) CFLAGS_NX="$CFLAGS_NX -include $NANOS/user/libc-glue/nx-dllimport.h" ;;
+esac
+
+# Compile-only invocations (-c/-S/-E) just need the include + freestanding setup.
+for a in "$@"; do
+	case "$a" in
+	-c|-S|-E) exec $GCC $CFLAGS_NX "$@" ;;
+	esac
+done
+
+# Otherwise this is a link (possibly compile+link of a conftest): splice in the NanOS
+# startup objects, linker script and the libc import library so _start/main resolve.
+exec $GCC $CFLAGS_NX -nostdlib -Wl,--emit-relocs -T "$NANOS/user/nx.ld" \
+	"$NANOS/bin/crt0.o" "$NANOS/bin/nxhdr.o" "$@" "$NANOS/bin/libc.ndl.a" -lgcc

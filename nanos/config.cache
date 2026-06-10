@@ -1,0 +1,41 @@
+# SEED cross-compile answers for NanOS (i686-elf + picolibc). Hand-maintained; build.sh
+# copies this to the staging dir so configure's write-backs never pollute the seed.
+# configure cannot run target programs, so these supply the run-test results. Extended
+# iteratively as the build surfaces more. 32-bit little-endian newlib/picolibc target.
+ac_cv_func_setvbuf_reversed=no
+ac_cv_sys_restartable_syscalls=yes
+ac_cv_func_getpgrp_void=yes
+ac_cv_func_setpgrp_void=yes
+ac_cv_sizeof_char=1
+ac_cv_sizeof_short=2
+ac_cv_sizeof_int=4
+ac_cv_sizeof_long=4
+ac_cv_sizeof_char_p=4
+ac_cv_sizeof_double=8
+ac_cv_sizeof_long_long=8
+ac_cv_c_long_double=yes
+bash_cv_wcwidth_broken=no
+bash_cv_signal_vintr=present
+bash_cv_must_reinstall_sighandlers=no
+bash_cv_func_strcoll_broken=no
+bash_cv_dup2_broken=no
+bash_cv_fnmatch_equiv_fallback=no
+bash_cv_unusable_rtsigs=no
+ac_cv_func_mbsnrtowcs=no
+bash_cv_func_sigsetjmp=missing
+ac_cv_func_isblank=yes
+ac_cv_func_gethostname=yes
+ac_cv_func_strcasecmp=yes
+ac_cv_func_strncasecmp=yes
+ac_cv_func_strerror=yes
+ac_cv_func_strnlen=yes
+ac_cv_func_strpbrk=yes
+ac_cv_func_strtod=yes
+ac_cv_func_strftime=yes
+ac_cv_func_getpagesize=yes
+bash_cv_job_control_missing=present
+bash_cv_posix_signals=yes
+bash_cv_bsd_signals=no
+ac_cv_func_mkfifo=yes
+ac_cv_func_select=yes
+ac_cv_func_pselect=no

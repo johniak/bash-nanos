@@ -340,6 +340,12 @@ udpopen (host, serv)
 
 #else /* !HAVE_NETWORK */
 
+/* NanOS port: the no-network stub still calls internal_error()/_(), whose declarations
+ * upstream only includes inside the HAVE_NETWORK branch. Pull them in here. */
+#include <bashansi.h>
+#include <bashintl.h>
+#include <shell.h>
+
 int
 netopen (path)
      char *path;

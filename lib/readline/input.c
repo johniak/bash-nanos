@@ -805,7 +805,7 @@ rl_getc (FILE *stream)
   int result;
   unsigned char c;
   int fd;
-#if defined (HAVE_PSELECT)
+#if defined (HAVE_PSELECT) || defined (HAVE_SELECT)   /* NanOS: readfds is used under both */
   sigset_t empty_set;
   fd_set readfds;
 #endif
