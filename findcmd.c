@@ -543,6 +543,23 @@ find_in_path_element (name, path, flags, name_len, dotinfop, rflagsp)
 
   status = file_status (full_path);
 
+  /* NanOS: executables on disk are named "<cmd>.nxe", but bash searches PATH for the
+     bare name ("cat"). When the bare name is absent in this path element, transparently
+     retry with a ".nxe" suffix — the equivalent of Windows' PATHEXT — so commands run by
+     name. Bare names only (find_in_path_element is never reached for "/"-paths), and we
+     never double-suffix a name already ending in ".nxe". */
+  if ((status & FS_EXISTS) == 0 &&
+      (name_len < 4 || strcmp (name + name_len - 4, ".nxe") != 0))
+    {
+      char *nxe_name = (char *)xmalloc (name_len + 5);
+      memcpy (nxe_name, name, name_len);
+      memcpy (nxe_name + name_len, ".nxe", 5);   /* copies the trailing NUL too */
+      free (full_path);
+      full_path = sh_makepath (xpath, nxe_name, 0);
+      free (nxe_name);
+      status = file_status (full_path);
+    }
+
   if (xpath != path)
     free (xpath);
 
