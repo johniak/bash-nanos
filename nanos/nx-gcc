@@ -5,11 +5,19 @@
 # compile-and-link conftests therefore succeed, and the produced ELF can be turned into a
 # .nxe by mknx afterwards.
 #
-# Env (set by build-bash.sh): NANOS=/src (the NanOS repo mount), PICO=picolibc prefix.
+# Env (set by build.sh, ultimately by the NanOS `make bash` target — arch-aware):
+#   NANOS         the NanOS repo mount (default /src)
+#   PICO          picolibc prefix         (i686 default, x86_64-elf when ARCH=x86_64)
+#   NX_CC         the cross gcc           (i686-elf-gcc default, x86_64-elf-gcc for x86_64)
+#   NX_ARCHFLAGS  extra codegen flags     (x86_64 needs -mcmodel=small -mno-red-zone)
+#   NX_LDSCRIPT   the .nxe linker script  ($NANOS/user/nx.ld i686, arch/x86_64/user-nx.ld x64)
+# i686 stays the default for every var, so the original 32-bit build is unchanged.
 set -e
 : "${NANOS:=/src}"
 : "${PICO:=/opt/picolibc/i686-elf}"
-GCC=i686-elf-gcc
+GCC="${NX_CC:-i686-elf-gcc}"
+: "${NX_ARCHFLAGS:=}"
+: "${NX_LDSCRIPT:=$NANOS/user/nx.ld}"
 
 # picolibc on bare i686-elf never defines _POSIX_VERSION (its guards are rtems/svr4/cygwin
 # only), so bash would pick `union wait` (undefined here) for job status. We are POSIX-ish
@@ -17,7 +25,7 @@ GCC=i686-elf-gcc
 # take the `int WAIT` path.
 CFLAGS_NX="-ffreestanding -isystem $PICO/include -D_GNU_SOURCE -D_DEFAULT_SOURCE \
 -D_XOPEN_SOURCE=700 -D_POSIX_VERSION=200809L -DUSEC_PER_SEC=1000000 \
--fno-pic -fno-stack-protector -fcommon \
+-fno-pic -fno-stack-protector -fcommon $NX_ARCHFLAGS \
 -include $NANOS/user/libc-glue/compat-decls.h -include unistd.h \
 -I$NANOS/user/libc-glue/include -iquote $NANOS/kernel"
 
@@ -42,5 +50,5 @@ done
 
 # Otherwise this is a link (possibly compile+link of a conftest): splice in the NanOS
 # startup objects, linker script and the libc import library so _start/main resolve.
-exec $GCC $CFLAGS_NX -nostdlib -Wl,--emit-relocs -T "$NANOS/user/nx.ld" \
+exec $GCC $CFLAGS_NX -nostdlib -Wl,--emit-relocs -T "$NX_LDSCRIPT" \
 	"$NANOS/bin/crt0.o" "$NANOS/bin/nxhdr.o" "$@" "$NANOS/bin/libc.ndl.a" -lgcc

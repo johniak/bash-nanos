@@ -29,14 +29,29 @@ cd "$STAGE"
 touch -d '2000-01-01' configure.ac aclocal.m4 configure.in 2>/dev/null || true
 
 export NANOS=/src
-export PICO=/opt/picolibc/i686-elf
 export CC="$HERE/nx-gcc"
 
-echo "== configure (cross i686-elf + picolibc, NanOS link) =="
+# Arch knobs. i686 is the default for every var (the original 32-bit build is unchanged);
+# the NanOS `make bash` target overrides them for ARCH=x86_64. NX_PICO/NX_CC/NX_ARCHFLAGS/
+# NX_LDSCRIPT are consumed by nx-gcc; NX_HOST is the configure --host triple; NX_MKNX is the
+# format-correct mknx (mknx64 for x86_64); NX_LP64=1 fixes the LP64 sizeof answers below.
+export PICO="${NX_PICO:-/opt/picolibc/i686-elf}"
+export NX_CC NX_ARCHFLAGS NX_LDSCRIPT
+HOST_TRIPLE="${NX_HOST:-i686-elf}"
+MKNX="${NX_MKNX:-/src/bin/mknx}"
+
+echo "== configure (cross $HOST_TRIPLE + picolibc, NanOS link) =="
 # Use a throwaway COPY of the seed cache so configure's write-backs (incl. the CC value)
 # never pollute the committed seed and never trip the "CC has changed" guard across runs.
 cp "$HERE/config.cache" "$STAGE/config.cache.work"
-./configure --host=i686-elf --build="$(./support/config.guess 2>/dev/null || echo x86_64-pc-linux-gnu)" \
+# The seed cache is 32-bit (long/pointer = 4). For an LP64 target, append the 64-bit sizeof
+# answers AFTER the seed so they override it (autoconf sources the cache as shell — last
+# assignment wins). AC_CHECK_SIZEOF is a compile-time probe so it would normally be correct
+# cross-compile, but the seeded 32-bit values would otherwise mask the right ones.
+if [ "${NX_LP64:-0}" = 1 ]; then
+	printf 'ac_cv_sizeof_long=8\nac_cv_sizeof_char_p=8\n' >> "$STAGE/config.cache.work"
+fi
+./configure --host="$HOST_TRIPLE" --build="$(./support/config.guess 2>/dev/null || echo x86_64-pc-linux-gnu)" \
 	--without-bash-malloc --disable-nls --disable-rpath --disable-net-redirections \
 	--cache-file="$STAGE/config.cache.work" \
 	2>&1 | tail -40
@@ -50,6 +65,7 @@ echo "== make =="
 make 2>&1
 
 echo "== mknx -> bash.nxe =="
-# bash links to ./bash (an ELF); turn it into a NanOS .nxe importing libc.ndl.
-/src/bin/mknx "$STAGE/bash" "$HERE/bash.nxe" --need libc.ndl
+# bash links to ./bash (an ELF); turn it into a NanOS .nxe importing libc.ndl. mknx (32-bit
+# R_386_32) or mknx64 (ELF64 v4) per NX_MKNX.
+"$MKNX" "$STAGE/bash" "$HERE/bash.nxe" --need libc.ndl
 ls -l "$HERE/bash.nxe"
