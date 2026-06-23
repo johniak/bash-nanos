@@ -39,3 +39,6 @@ bash_cv_bsd_signals=no
 ac_cv_func_mkfifo=yes
 ac_cv_func_select=yes
 ac_cv_func_pselect=no
+ac_cv_header_termios_h=${ac_cv_header_termios_h=yes}
+ac_cv_func_tcgetattr=${ac_cv_func_tcgetattr=yes}
+ac_cv_func_tcsetattr=${ac_cv_func_tcsetattr=yes}
