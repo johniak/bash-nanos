@@ -31,14 +31,14 @@ touch -d '2000-01-01' configure.ac aclocal.m4 configure.in 2>/dev/null || true
 export NANOS=/src
 export CC="$HERE/nx-gcc"
 
-# Arch knobs. i686 is the default for every var (the original 32-bit build is unchanged);
+# Arch knobs. x86_64 values are the defaults (i686 retired);
 # the NanOS `make bash` target overrides them for ARCH=x86_64. NX_PICO/NX_CC/NX_ARCHFLAGS/
 # NX_LDSCRIPT are consumed by nx-gcc; NX_HOST is the configure --host triple; NX_MKNX is the
 # format-correct mknx (mknx64 for x86_64); NX_LP64=1 fixes the LP64 sizeof answers below.
-export PICO="${NX_PICO:-/opt/picolibc/i686-elf}"
+export PICO="${NX_PICO:-/opt/picolibc/x86_64-elf}"
 export NX_CC NX_ARCHFLAGS NX_LDSCRIPT
-HOST_TRIPLE="${NX_HOST:-i686-elf}"
-MKNX="${NX_MKNX:-/src/bin/mknx}"
+HOST_TRIPLE="${NX_HOST:-x86_64-elf}"
+MKNX="${NX_MKNX:-/src/bin/mknx64}"
 
 echo "== configure (cross $HOST_TRIPLE + picolibc, NanOS link) =="
 # Use a throwaway COPY of the seed cache so configure's write-backs (incl. the CC value)
